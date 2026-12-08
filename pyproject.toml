@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mangapdf"
+dynamic = ["version"]
+description = "Download every image on a web page (like a manga chapter) and merge them into one PDF. Comes with a terminal UI."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "requests>=2.31",
+    "beautifulsoup4>=4.12",
+    "pillow>=10.0",
+    "textual>=0.80",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Environment :: Console",
+]
+
+[project.urls]
+Homepage = "https://github.com/didanrama30/mangas"
+
+[project.scripts]
+mangapdf = "mangapdf.cli:main"
+
+[tool.hatch.version]
+path = "src/mangapdf/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mangapdf"]
