@@ -1,0 +1,75 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            asset: mangapdf-macos-arm64
+            binary: mangapdf
+          - os: windows-latest
+            asset: mangapdf-windows-x64.exe
+            binary: mangapdf.exe
+          - os: ubuntu-latest
+            asset: mangapdf-linux-x64
+            binary: mangapdf
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install . pyinstaller
+
+      - name: Smoke test
+        run: mangapdf --version
+
+      - name: Build executable
+        working-directory: packaging
+        run: pyinstaller --noconfirm --clean mangapdf.spec
+
+      - name: Check executable
+        run: packaging/dist/${{ matrix.binary }} --version
+
+      - name: Rename
+        shell: bash
+        run: |
+          mkdir -p out
+          cp "packaging/dist/${{ matrix.binary }}" "out/${{ matrix.asset }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: out/${{ matrix.asset }}
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: assets/*
+          generate_release_notes: true
